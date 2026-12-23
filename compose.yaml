@@ -1,0 +1,70 @@
+name: ${INVENTORY_PROJECT:-lanobrasil-inventory}
+services:
+  inventory:
+    image: ${INVENTORY_IMAGE:-lanobrasil-inventory:local}
+    build: .
+    restart: unless-stopped
+    init: true
+    environment:
+      COMPUTERNAME: ${COMPUTERNAME:-TI}
+      LANO_INSTANCE_ID: ${INVENTORY_INSTANCE_ID:-}
+      LANO_DASHBOARD_PORT: ${INVENTORY_DASHBOARD_PORT:-5173}
+      LANO_API_PORT: ${INVENTORY_API_PORT:-8000}
+    ports:
+      - "127.0.0.1:${INVENTORY_DASHBOARD_PORT:-5173}:5173"
+      - "127.0.0.1:${INVENTORY_API_PORT:-8000}:8002"
+      - "${INVENTORY_SERVER_IP:-192.168.0.109}:${INVENTORY_AGENT_PORT:-8001}:8001"
+    volumes:
+      - type: bind
+        source: ${INVENTORY_DATA_DIR:-./data}
+        target: /app/data
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${INVENTORY_CONFIG_DIR:-./config}
+        target: /app/config
+        read_only: true
+        bind:
+          create_host_path: false
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    stop_grace_period: 40s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks: [inventory]
+  preparar:
+    profiles: [setup]
+    image: ${INVENTORY_IMAGE:-lanobrasil-inventory:local}
+    entrypoint: [python, docker/preparar_empresa.py]
+    environment:
+      INVENTORY_INSTANCE_ID: ${INVENTORY_INSTANCE_ID:-}
+      INVENTORY_COMPANY_NAME: ${INVENTORY_COMPANY_NAME:-}
+      INVENTORY_SERVER_IP: ${INVENTORY_SERVER_IP:-}
+      INVENTORY_AGENT_PORT: ${INVENTORY_AGENT_PORT:-8001}
+      INVENTORY_AD_SERVER: ${INVENTORY_AD_SERVER:-}
+      INVENTORY_AD_DOMAIN: ${INVENTORY_AD_DOMAIN:-}
+    volumes:
+      - type: bind
+        source: ${INVENTORY_DATA_DIR:-./data}
+        target: /app/data
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${INVENTORY_CONFIG_DIR:-./config}
+        target: /app/config
+        bind:
+          create_host_path: false
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=64m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    network_mode: none
+networks:
+  inventory:
+    driver: bridge

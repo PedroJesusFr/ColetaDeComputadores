@@ -1,0 +1,15 @@
+*
+!requirements.txt
+!server/
+!collector/
+!dashboard/
+!docker/
+**/__pycache__
+**/*.pyc
+**/node_modules
+**/dist
+**/.env*
+**/*.log
+**/.git
+**/config
+**/data
